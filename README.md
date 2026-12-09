@@ -1,5 +1,15 @@
 # Thread Gap Analyzer Pro (高階維運執行時間差分析器)
 
+![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
+![套件 標準函式庫（< 3.11 需 tomli）](https://img.shields.io/badge/%E5%A5%97%E4%BB%B6-%E6%A8%99%E6%BA%96%E5%87%BD%E5%BC%8F%E5%BA%AB%EF%BC%88%3C%203.11%20%E9%9C%80%20tomli%EF%BC%89-success)
+![設定 TOML](https://img.shields.io/badge/%E8%A8%AD%E5%AE%9A-TOML-9C4121)
+![報表 終端 | CSV | HTML](https://img.shields.io/badge/%E5%A0%B1%E8%A1%A8-%E7%B5%82%E7%AB%AF%20%7C%20CSV%20%7C%20HTML-orange)
+![測試 unittest](https://img.shields.io/badge/%E6%B8%AC%E8%A9%A6-unittest-brightgreen)
+![CI GitHub Actions](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+![License MIT](https://img.shields.io/badge/License-MIT-yellow)
+
+**技術標籤：** `Python 3.8+` `標準函式庫` `tomllib／tomli` `argparse` `bisect` `正規表示式解析 Log` `依 Thread 時間差分析` `CSV 匯出` `HTML 報表` `unittest` `GitHub Actions` `MIT`
+
 ## 📌 專案簡介
 這是一套專為企業級維運與 DBA 設計的日誌分析工具。針對含有時間戳記 (Timestamp) 與執行緒 (Thread) 識別碼的 Application Log，進行**依 Thread 隔離的精準時間差 (Gap) 計算與異常關聯分析**。
 
