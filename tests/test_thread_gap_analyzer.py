@@ -131,6 +131,29 @@ class TestThreadGapAnalyzer(unittest.TestCase):
         with patch.object(Path, "open", return_value=StringIO(content)):
             return analyze_log(Path("in-memory.log"), threshold_seconds=threshold)
 
+    def test_ignored_thread_exceptions_not_counted(self):
+        content = "\n".join([
+            "2026-10-06 10:00:00.000 [ping] ERROR java.lang.IllegalStateException: boom",
+            "\tat a.B.c(B.java:1)",
+            "2026-10-06 10:00:01.000 [worker] INFO ok",
+            "2026-10-06 10:00:02.000 [ping] ERROR java.lang.IllegalStateException: boom",
+        ]) + "\n"
+        with patch.object(Path, "open", return_value=StringIO(content)):
+            _, excs = analyze_log(Path("in-memory.log"), threshold_seconds=30, ignore_threads_pattern="ping")
+        self.assertEqual([e.thread_name for e in excs if e.thread_name == "ping"], [])
+
+    def test_out_of_order_record_does_not_inflate_next_gap(self):
+        events, _ = self._analyze_lines([
+            "2026-10-06 10:00:50.000 [worker] INFO late",
+            "2026-10-06 10:00:00.000 [worker] INFO early (out of order)",
+            "2026-10-06 10:00:55.000 [worker] INFO next",
+        ])
+        self.assertEqual(events, [])
+
+    def test_csv_cell_tab_and_cr_prefix(self):
+        self.assertEqual(csv_cell("\t=1"), "'\t=1")
+        self.assertEqual(csv_cell("\r=1"), "'\r=1")
+
     def test_is_sql(self):
         """測試 SQL 關鍵字識別"""
         self.assertTrue(is_sql(self._make_dummy_record("SELECT * FROM USERS")))
