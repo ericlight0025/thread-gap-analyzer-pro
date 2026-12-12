@@ -263,6 +263,7 @@ def analyze_log(
     gap_events: List[GapEvent] = []
     last_record_by_thread: Dict[str, LogRecord] = {}
     current_record: Optional[LogRecord] = None
+    current_ignored = False
     global_exceptions: List[ExceptionRecord] = []
     
     ignore_re = re.compile(ignore_threads_pattern) if ignore_threads_pattern else None
@@ -276,10 +277,11 @@ def analyze_log(
 
             if record is not None:
                 # 結算上一筆完整的多行紀錄。
-                if current_record is not None:
+                if current_record is not None and not current_ignored:
                     finalize_record(current_record, global_exceptions)
-                
+
                 current_record = record
+                current_ignored = False
                 thread = record.thread_name
                 
                 if ignore_re is not None:
@@ -287,6 +289,8 @@ def analyze_log(
                     if ignored is None:
                         ignored = ignored_by_thread[thread] = bool(ignore_re.match(thread))
                     if ignored:
+                        # 被排除的 thread 不計入 gap，也不計入例外統計與熱度圖。
+                        current_ignored = True
                         continue
                     
                 previous = last_record_by_thread.get(thread)
@@ -301,14 +305,16 @@ def analyze_log(
                             judgment="" # 將在第二階段賦值
                         )
                         gap_events.append(event)
-                last_record_by_thread[thread] = record
+                # Log 亂序時不要讓較早的紀錄蓋掉較新的，否則下一筆 gap 會被算大。
+                if previous is None or record.timestamp >= previous.timestamp:
+                    last_record_by_thread[thread] = record
 
             else:
                 if current_record is not None:
                     append_continuation_line(current_record, line)
 
         # 處理檔案最後一筆紀錄
-        if current_record is not None:
+        if current_record is not None and not current_ignored:
             finalize_record(current_record, global_exceptions)
 
     if current_record is None:
@@ -620,7 +626,7 @@ def export_csv(events: List[GapEvent], csv_path: Path):
 def csv_cell(value: object) -> str:
     """避免 Excel 將來自 Log 的資料當成可執行公式。"""
     text = str(value)
-    return f"'{text}" if text[:1] in ("=", "+", "-", "@") else text
+    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
 def load_config(config_path: Path) -> dict:
